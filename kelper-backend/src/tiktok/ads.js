@@ -175,7 +175,9 @@ async function fetchGmvMaxSpend(token, advertiserId, start, end) {
       query: {
         advertiser_id: advertiserId,
         store_ids: storeIds,
-        dimensions: ['stat_time_day'],
+        // GMV Max needs a main dimension besides the day (error 40002);
+        // per ad account gives the same daily totals as per campaign (live 2026-11-23).
+        dimensions: ['advertiser_id', 'stat_time_day'],
         metrics: ['cost', 'gross_revenue'],
         start_date: start,
         end_date: end,
