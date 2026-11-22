@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import ShopeeAuth from './ShopeeAuth';
 import ShopeeBrandAuth from './ShopeeBrandAuth';
 import TikTokAuth from './TikTokAuth';
+import TikTokAdsAuth from './TikTokAdsAuth';
 import { colors, card } from './theme';
 import PackingStationSettings from './PackingStationSettings';
 import { API_BASE, apiFetch, getAdminRole } from './apiBase';
@@ -146,6 +147,9 @@ function ShopeeConfigPage() {
 
         {/* Shows only where the TikTok app key is configured (staging). */}
         <TikTokAuth />
+
+        {/* Shows only where the TikTok ads app is configured. */}
+        <TikTokAdsAuth />
 
         <DashboardSettings />
 

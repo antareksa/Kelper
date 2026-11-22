@@ -275,9 +275,11 @@ function DashboardPreview({ view }) {
 
   const trendText = { suffix: '% dari periode sebelumnya', emptyText: 'Tidak ada pembanding' };
   const dateLabel = startDate === endDate ? startDate.split('-').reverse().join('/') : `${startDate.split('-').reverse().join('/')} - ${endDate.split('-').reverse().join('/')}`;
-  // Main's Iklan is Shopee's alone, and TikTok has none at all: both make Laba Bersih incomplete.
-  const netNote = view === 'shopee' ? null : 'Belum termasuk iklan TikTok';
-  const iklanLabel = view === 'main' ? 'Iklan (Shopee saja)' : 'Iklan';
+  // Until TikTok ads are connected (Pengaturan), Main's Iklan is Shopee's alone and
+  // TikTok has none: Laba Bersih is incomplete then.
+  const tiktokAdsIn = !!data?.tiktokAdsConnected;
+  const netNote = view === 'shopee' || tiktokAdsIn ? null : 'Belum termasuk iklan TikTok';
+  const iklanLabel = view === 'main' && !tiktokAdsIn ? 'Iklan (Shopee saja)' : 'Iklan';
 
   const header = (
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>

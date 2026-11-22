@@ -22,6 +22,8 @@ const reportsRoutes = require('./src/routes/reports');
 const adsRoutes = require('./src/routes/ads');
 const webhookRoutes = require('./src/routes/webhook');
 const tiktokRoutes = require('./src/routes/tiktok');
+const tiktokAdsRoutes = require('./src/routes/tiktokAds');
+const { startTikTokAdsSync } = require('./src/tiktok/ads');
 const { startShopeeSync } = require('./src/shopeeSync');
 const { startTikTokSync } = require('./src/tiktok/orderSync');
 const { startDiskCheck } = require('./src/diskCheck');
@@ -59,6 +61,7 @@ app.use((req, res, next) => {
 app.get('/api/ping', (req, res) => res.json({ ok: true }));
 // TikTok Shop connection (2026-11-03). Before /auth so its paths never reach
 // the Shopee router; does nothing unless TIKTOK_APP_KEY/SECRET are set.
+app.use('/auth/tiktok-ads', tiktokAdsRoutes);
 app.use('/auth/tiktok', tiktokRoutes);
 app.use('/auth', authRoutes);
 // packing/operators are protected per-route inside their own router files
@@ -97,4 +100,5 @@ app.listen(port, () => console.log(`kelper-backend [${NODE_ENV}] listening on ht
 
 startShopeeSync();
 startTikTokSync();
+startTikTokAdsSync();
 startDiskCheck();

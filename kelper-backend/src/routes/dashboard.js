@@ -2,6 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { dateStringWIB, startOfDateWIB, shiftDateStringWIB } = require('../wib');
 const { getSetting, setSetting } = require('../settings');
+const { tiktokAdSpend } = require('../tiktok/ads');
 
 const router = express.Router();
 
@@ -313,8 +314,8 @@ function datesInRange(start, end) {
 // total over the range; the trend compares with the period of the same length right
 // before it.
 // ?platform= (2026-11-10): 'shopee' (default, unchanged), 'tiktok' or 'all', see
-// orderFilter. Iklan and Page View exist for Shopee only, so a 'tiktok' summary
-// has none and 'all' has Shopee's; Affiliasi is Shopee's daily AMS figure plus
+// orderFilter. Page View exists for Shopee only. Iklan: Shopee's for 'shopee',
+// TikTok's (once connected, src/tiktok/ads.js) for 'tiktok', both for 'all'; Affiliasi is Shopee's daily AMS figure plus
 // TikTok's per-order commission. Without a Shopee shop (staging) only 'tiktok'
 // and 'all' work.
 router.get('/summary', (req, res) => {
@@ -493,7 +494,11 @@ router.get('/summary', (req, res) => {
   // Client-requested (2026-09-22): a configurable percentage added on top of
   // raw Shopee ad spend for display — see /dashboard/settings below.
   const adsTaxPercentage = Number(getSetting('adsTaxPercentage', '0'));
-  const iklan = adsRows.length ? sumOf(adsRows, 'expense') * (1 + adsTaxPercentage / 100) : null;
+  // TikTok ad spend (2026-11-23, src/tiktok/ads.js): for the TikTok and Main
+  // views, added to Shopee's. null when TikTok ads were never connected.
+  const tiktokAds = platform === 'shopee' ? null : tiktokAdSpend(rangeDates);
+  const hasIklan = adsRows.length > 0 || (tiktokAds?.days ?? 0) > 0;
+  const iklan = hasIklan ? (sumOf(adsRows, 'expense') + (tiktokAds?.total ?? 0)) * (1 + adsTaxPercentage / 100) : null;
   // Client-requested (2026-10-16): Laba Kotor minus every real cost this
   // Dashboard tracks. Iklan/Affiliasi commission can be null (not fetched
   // yet for this date, or a date before the commission column existed) --
@@ -509,7 +514,7 @@ router.get('/summary', (req, res) => {
   const prevAdsRows = !hasShopee ? [] : db
     .prepare(`SELECT expense FROM ads_performance_daily WHERE shop_id = ? AND date IN (${prevPlaceholders})`)
     .all(shopId, ...prevDates);
-  const prevIklan = sumOf(prevAdsRows, 'expense') * (1 + adsTaxPercentage / 100);
+  const prevIklan = (sumOf(prevAdsRows, 'expense') + (platform === 'shopee' ? 0 : tiktokAdSpend(prevDates)?.total ?? 0)) * (1 + adsTaxPercentage / 100);
   const prevCommission = (!hasShopee ? 0 : sumOf(
     db.prepare(`SELECT commission FROM affiliate_performance_daily WHERE shop_id = ? AND date IN (${prevPlaceholders})`).all(shopId, ...prevDates),
     'commission'
@@ -540,7 +545,7 @@ router.get('/summary', (req, res) => {
     // recorded for it (changed 2026-10-13). Before, a day with no completed orders hid
     // everything, so an Affiliasi or ad-spend figure that existed for it was never shown.
     // Only a day with nothing of any kind still says "Data tidak tersedia".
-    hasData: hasOrders || affiliateRows.length > 0 || adsRows.length > 0 || !!pageViews || hasTiktokAffiliate,
+    hasData: hasOrders || affiliateRows.length > 0 || hasIklan || !!pageViews || hasTiktokAffiliate,
     today: {
       orderCount: today.orderCount,
       omzet: today.omzet,
@@ -563,6 +568,9 @@ router.get('/summary', (req, res) => {
       ? { daysWithData: 0, salesConfirmed: null, ordersConfirmed: null, buyersConfirmed: null, commission: affiliasiCommission }
       : null,
     pageViews,
+    // Whether TikTok ad spend is in Iklan (connected at some point): the page
+    // drops its "Belum termasuk iklan TikTok" note then.
+    tiktokAdsConnected: tiktokAds != null,
     trend: {
       orderCountPct: pctChange(today.orderCount, yesterday.orderCount),
       omzetPct: pctChange(today.omzet, yesterday.omzet),

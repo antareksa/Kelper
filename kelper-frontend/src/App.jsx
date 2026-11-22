@@ -52,7 +52,13 @@ function isTikTokCallback() {
   return window.location.pathname.replace(/\/+$/, '') === '/tiktok-callback';
 }
 
+// Iklan TikTok (TikTok API for Business, 2026-11-23): its own redirect path.
+function isTikTokAdsCallback() {
+  return window.location.pathname.replace(/\/+$/, '') === '/tiktok-ads/callback';
+}
+
 function initialView() {
+  if (isTikTokAdsCallback()) return 'tiktok-ads-callback';
   if (isTikTokCallback()) return 'tiktok-callback';
   if (isShopeeBrandCallback()) return 'shopee-callback-brand';
   if (isShopeeCallback()) return 'shopee-callback';
@@ -111,6 +117,10 @@ function App() {
         Memuat...
       </div>
     );
+  }
+
+  if (view === 'tiktok-ads-callback') {
+    return <TikTokCallback onDone={backToLanding} exchangeUrl="/auth/tiktok-ads/exchange" title="Koneksi Iklan TikTok" />;
   }
 
   if (view === 'tiktok-callback') {

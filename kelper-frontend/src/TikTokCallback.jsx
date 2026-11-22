@@ -6,8 +6,9 @@ import { API_BASE, apiFetch } from './apiBase';
 // Hands the one-time code and the state to the backend, then returns to
 // Pengaturan. Needs the admin to be logged in on this browser, since the
 // exchange is admin-only.
-function TikTokCallback({ onDone }) {
-  const [message, setMessage] = useState('Menghubungkan ke TikTok Shop...');
+// Also the Iklan TikTok callback (2026-11-23): same flow, its own exchange URL.
+function TikTokCallback({ onDone, exchangeUrl = '/auth/tiktok/exchange', title = 'Koneksi TikTok Shop' }) {
+  const [message, setMessage] = useState('Menghubungkan...');
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -19,7 +20,7 @@ function TikTokCallback({ onDone }) {
 
     (async () => {
       try {
-        const res = await apiFetch(`${API_BASE}/auth/tiktok/exchange?${exchangeParams}`);
+        const res = await apiFetch(`${API_BASE}${exchangeUrl}?${exchangeParams}`);
         const data = await res.json().catch(() => ({}));
         if (res.status === 401) throw new Error('Login admin dulu di Dashboard ini, lalu klik Hubungkan lagi dari Pengaturan.');
         if (!res.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
@@ -39,7 +40,7 @@ function TikTokCallback({ onDone }) {
 
   return (
     <div style={{ fontFamily: 'var(--sans)', textAlign: 'center', marginTop: 120 }}>
-      <h2>Koneksi TikTok Shop</h2>
+      <h2>{title}</h2>
       {error ? (
         <>
           <p style={{ color: '#c62828' }}>Gagal: {error}</p>
