@@ -2,7 +2,7 @@
 
 Context for a new Claude Code session picking up where the last one left off. KELPER is a Shopee marketplace ops tool (since November also TikTok Shop / Tokopedia): a Dashboard (admin web app) + Packing Station (physical scan-only stations). Backend `kelper-backend` (Node/Express/SQLite), frontend `kelper-frontend` (React/Vite). The user manages everything from Bandung; the Packing Station PCs are in Jakarta.
 
-**Git state at the time of writing (2026-12-17):** `main` and `dev-staging` are both at `c5a2d0f` (the index fix below), **deployed on the VM by the user on 2026-12-17**. `feature/label-pdf-table` (`ecdf375`) is parked, not merged. `dev-3l9tyy` is an old branch (50 ahead / 94 behind main), probably stale. The user deploys by hand: for anything after this, ask what the VM runs.
+**Git state at the time of writing (2026-12-17):** `main` is at `c5a2d0f` (the index fix below), **deployed on the VM by the user on 2026-12-17**. `dev-staging` is one commit behind (`50bf737`, without the index fix); staging follows it. `feature/label-pdf-table` (`ecdf375`) is parked, not merged. `dev-3l9tyy` is an old branch (50 ahead / 94 behind main), probably stale. The user deploys by hand: for anything after this, ask what the VM runs.
 
 **This file was not updated between 2026-10-17 and 2026-12-17.** The work in that gap (phone layout, staging environment, the whole TikTok Shop / Tokopedia integration, Iklan TikTok, List Barang per marketplace) is NOT described below; read `docs/FEATURE-tiktok-integration.md` (status, step log, go-live checklist) and `git log` for it. The sections from 2026-10-16 down are as they were on 2026-10-17.
 
