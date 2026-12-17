@@ -2,6 +2,7 @@ const express = require('express');
 const crypto = require('crypto');
 const multer = require('multer');
 const db = require('../db');
+const { getLabel } = require('../orderLabels');
 const { getValidAccessToken } = require('../shopee/tokenStore');
 const { getOrderDetail, cancelOrder } = require('../shopee/client');
 const { requireAdminAuth } = require('../adminSession');
@@ -1012,11 +1013,11 @@ router.post('/reprint', (req, res) => {
 router.get('/label/:session_id', (req, res) => {
   const session = db.prepare('SELECT order_sn FROM packing_sessions WHERE id = ?').get(req.params.session_id);
   if (!session) return res.status(404).json({ error: 'session_not_found' });
-  const order = db.prepare('SELECT label_pdf FROM orders WHERE order_sn = ?').get(session.order_sn);
-  if (!order?.label_pdf) return res.status(400).json({ error: 'no_label_yet' });
+  const labelPdf = getLabel(session.order_sn);
+  if (!labelPdf) return res.status(400).json({ error: 'no_label_yet' });
 
   res.setHeader('Content-Type', 'application/pdf');
-  res.send(order.label_pdf);
+  res.send(labelPdf);
 });
 
 router.get('/session/:id', (req, res) => {

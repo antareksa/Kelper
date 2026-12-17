@@ -1,4 +1,5 @@
 const db = require('../db');
+const { saveLabel } = require('../orderLabels');
 const { apiRequest } = require('./client');
 const { getConfig } = require('../config');
 const { getOrderDelaySeconds, isWithinWorkHour, getMaxReadyToCheck, getMaxConcurrentBookings } = require('../packingSettings');
@@ -119,7 +120,7 @@ async function bookShipment(opts, orderSn) {
 }
 
 const saveBooking = db.prepare(`
-  UPDATE orders SET tracking_no = ?, label_pdf = ?, label_ready = 1, label_ready_at = ?, package_number = ?,
+  UPDATE orders SET tracking_no = ?, label_ready = 1, label_ready_at = ?, package_number = ?,
     pickup_time_label = COALESCE(?, pickup_time_label), pickup_slot_end = COALESCE(?, pickup_slot_end), is_dropoff = COALESCE(?, is_dropoff),
     shipping_carrier = COALESCE(?, shipping_carrier),
     booking_fail_count = 0, booking_first_failed_at = NULL, booking_last_error = NULL
@@ -130,7 +131,10 @@ async function bookOneOrder(opts, orderSn) {
   markBookingInFlight(orderSn, true);
   try {
     const b = await bookShipment(opts, orderSn);
-    saveBooking.run(b.trackingNumber, b.pdf, now(), b.packageId, b.pickupTimeLabel, b.pickupSlotEnd, b.isDropoff, b.carrier, orderSn);
+    db.transaction(() => {
+      saveLabel(orderSn, b.pdf);
+      saveBooking.run(b.trackingNumber, now(), b.packageId, b.pickupTimeLabel, b.pickupSlotEnd, b.isDropoff, b.carrier, orderSn);
+    })();
     console.log(`[server] TikTok bucket: ${orderSn} -> Ready to Check (booked${b.isDropoff ? ' for DROP-OFF' : ''}, tracking ${b.trackingNumber})`);
   } catch (err) {
     const message = `${err.tiktokCode ? `${err.tiktokCode} ` : ''}${err.message}`;

@@ -27,6 +27,7 @@ const { startTikTokAdsSync } = require('./src/tiktok/ads');
 const { startShopeeSync } = require('./src/shopeeSync');
 const { startTikTokSync } = require('./src/tiktok/orderSync');
 const { startDiskCheck } = require('./src/diskCheck');
+const { startLabelMove } = require('./src/orderLabels');
 const { requireAdminAuth } = require('./src/adminSession');
 const { seedFromEnvIfEmpty } = require('./src/adminUsers');
 
@@ -102,3 +103,4 @@ startShopeeSync();
 startTikTokSync();
 startTikTokAdsSync();
 startDiskCheck();
+startLabelMove();

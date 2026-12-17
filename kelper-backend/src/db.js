@@ -730,4 +730,16 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_packing_sessions_station ON packing_sessions (station_id, status);
 `);
 
+// Shipping-label PDFs, one row per order (2026-12-17), moved out of
+// orders.label_pdf: see src/orderLabels.js for why. orders.label_pdf stays as
+// a column (SQLite would rewrite the whole 800 MB table to drop it) but is
+// emptied by the background move and never written again.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS order_labels (
+    order_sn TEXT PRIMARY KEY,
+    label_pdf BLOB NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+`);
+
 module.exports = db;

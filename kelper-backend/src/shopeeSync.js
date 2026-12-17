@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const db = require('./db');
+const { saveLabel, deleteLabel } = require('./orderLabels');
 const { getValidAccessToken, getValidBrandAccessToken } = require('./shopee/tokenStore');
 const { syncAdsCampaigns, maybeRunWeekly } = require('./roasAuto');
 const { refreshCatalogIfDue } = require('./catalogSync');
@@ -313,8 +314,11 @@ async function bookOneOrder(accessToken, shopId, orderSn) {
 
     // isDropoff is null when this booking didn't choose a method (the package
     // already existed), so COALESCE keeps whatever is already stored.
-    db.prepare('UPDATE orders SET tracking_no = ?, label_pdf = ?, label_ready = 1, label_ready_at = ?, package_number = COALESCE(?, package_number), pickup_time_label = COALESCE(?, pickup_time_label), is_dropoff = COALESCE(?, is_dropoff), booking_fail_count = 0, booking_first_failed_at = NULL, booking_last_error = NULL WHERE order_sn = ?')
-      .run(trackingNumber, docResult.pdf, now(), packageNumber, pickupTimeLabel, isDropoff == null ? null : (isDropoff ? 1 : 0), orderSn);
+    db.transaction(() => {
+      saveLabel(orderSn, docResult.pdf);
+      db.prepare('UPDATE orders SET tracking_no = ?, label_ready = 1, label_ready_at = ?, package_number = COALESCE(?, package_number), pickup_time_label = COALESCE(?, pickup_time_label), is_dropoff = COALESCE(?, is_dropoff), booking_fail_count = 0, booking_first_failed_at = NULL, booking_last_error = NULL WHERE order_sn = ?')
+        .run(trackingNumber, now(), packageNumber, pickupTimeLabel, isDropoff == null ? null : (isDropoff ? 1 : 0), orderSn);
+    })();
     console.log(`[server] bucket: ${orderSn} -> Ready to Check (booked${isDropoff ? ' for DROP-OFF' : ''}, tracking ${trackingNumber})`);
   } catch (err) {
     const prior = db.prepare('SELECT booking_fail_count, booking_first_failed_at FROM orders WHERE order_sn = ?').get(orderSn);
@@ -744,8 +748,9 @@ function createDebugOrder(shopId) {
 function bookDebugOrder(orderSn, shopId) {
   const trackingNo = `MOCKTRACK-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
   const labelPdf = buildMockPdf(orderSn, trackingNo);
-  db.prepare('UPDATE orders SET tracking_no = ?, label_pdf = ?, label_ready = 1, label_ready_at = ? WHERE order_sn = ?')
-    .run(trackingNo, labelPdf, now(), orderSn);
+  saveLabel(orderSn, labelPdf);
+  db.prepare('UPDATE orders SET tracking_no = ?, label_ready = 1, label_ready_at = ? WHERE order_sn = ?')
+    .run(trackingNo, now(), orderSn);
   for (const item of pickDebugOrderItems(shopId)) {
     db.prepare('INSERT INTO order_items (order_sn, sku, product_name, qty) VALUES (?, ?, ?, ?)')
       .run(orderSn, item.sku, item.product_name, item.qty);
@@ -790,6 +795,7 @@ function purgeStaleMockOrders(shopId) {
   const purge = db.transaction((orderSns) => {
     for (const orderSn of orderSns) {
       db.prepare('DELETE FROM order_items WHERE order_sn = ?').run(orderSn);
+      deleteLabel(orderSn);
       db.prepare('DELETE FROM orders WHERE order_sn = ?').run(orderSn);
     }
   });

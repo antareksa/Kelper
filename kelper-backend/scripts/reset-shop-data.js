@@ -39,6 +39,7 @@ const run = db.transaction(() => {
     db.prepare(`DELETE FROM packing_sessions WHERE order_sn IN (${placeholders})`).run(...orderSns);
     db.prepare(`DELETE FROM order_income WHERE order_sn IN (${placeholders})`).run(...orderSns);
     db.prepare(`DELETE FROM order_items WHERE order_sn IN (${placeholders})`).run(...orderSns);
+    db.prepare(`DELETE FROM order_labels WHERE order_sn IN (${placeholders})`).run(...orderSns);
     db.prepare('DELETE FROM orders WHERE shop_id = ?').run(shopId);
   }
   db.prepare('DELETE FROM attendance_log').run();
